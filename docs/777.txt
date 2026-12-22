@@ -1,0 +1,45 @@
+electon
+
+odeIntegration: false,      // 渲染进程禁用 Node
+    contextIsolation: true,      // 上下文隔离
+    sandbox: true,  
+
+
+进程： 职责划分：
+
+进程	职责	能访问
+主进程（Main）	窗口管理、菜单、托盘、系统 API、IPC 中枢	Node.js 全量 API
+渲染进程（Renderer）	UI 渲染、页面逻辑	默认只有浏览器 API
+预加载脚本（Preload）	桥接主进程与渲染进程	Node.js API（受限）
+contextIsolation vs nodeIntegration：
+* nodeIntegration: true：渲染进程可直接用 require，极度危险
+* contextIsolation: true（默认）：渲染进程与 preload 运行在隔离的 V8 上下文
+
+追问：invoke vs send：
+* invoke：请求-响应，返回 Promise，主进程用 ipcMain.handle
+* send：单向，主进程用 ipcMain.on，需 event.reply 手动回
+
+14. Electron 性能与体积
+参考答案：
+启动优化：
+1. V8 Snapshot：预编译常用模块
+2. 延迟加载：主进程 require 懒加载
+3. app.commandLine.appendSwitch：调优参数
+4. 骨架屏 + 启动动画：避免白屏
+5. show: false + ready-to-show：避免闪烁
+6. 减少主进程阻塞：重计算丢给 worker
+体积优化：
+1. ASAR：打包成单文件
+2. asarUnpack：只解压必要原生模块
+3. files 白名单：排除无用文件
+4. compression: maximum：最大压缩
+5. 按需加载原生模块
+6. 多平台分包
+7. Web 资源优化：代码分割、Tree Shaking
+追问：electron-updater 差分更新：
+* electron-builder 生成 blockmap 文件，记录每个块的 hash
+* 更新时只下载变化的块，合并成新包
+* 流程：checkForUpdates() → downloadUpdate() → quitAndInstall()
+* 灰度：服务端按版本/用户返回不同 latest.yml
+* 回滚：保留旧版本安装包
+
